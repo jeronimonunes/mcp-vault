@@ -1,0 +1,15 @@
+{
+  "name": "mcp-vault",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Launches MCP servers with secrets from the OS secret store (Windows Credential Manager, macOS Keychain, Linux Secret Service), injected only into the child process environment.",
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@napi-rs/keyring": "^1.1.0"
+  },
+  "license": "MIT"
+}
