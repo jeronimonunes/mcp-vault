@@ -155,7 +155,7 @@ The clients differ in how they can send a secret header:
 | GitHub Copilot | Static `headers` only. Use a stdio → HTTP bridge that adds the header. |
 | OpenAI Codex | The Bearer token can only come from an environment variable (`bearer_token_env_var`). Use a stdio → HTTP bridge. |
 
-A stdio → HTTP bridge works for all three clients. sonarqube-mcp-hub has one in `stdio-bridge.js`: it reads the token from the keyring, adds the `Authorization` header, and also starts the server's container on demand.
+A stdio → HTTP bridge works for all three clients. [sonarqube-mcp-hub](https://github.com/jeronimonunes/sonarqube-mcp-hub) has one in `stdio-bridge.js`: it reads the token from the keyring, adds the `Authorization` header, and also starts the server's container on demand.
 
 ## Limits
 
@@ -164,8 +164,8 @@ It does not protect against a program running as your own user: any process of y
 
 ## Related projects
 
-- sonarqube-mcp-hub: one shared SonarQube MCP container for every agent. It stores its token under the same convention, so `list-secrets.js`, `get-secret.js` and `set-secret.js` manage it too, but it doesn't need mcp-vault.
-- firebird-mcp-server and mysql-mcp-server: MCP servers that work well behind mcp-vault.
+- [sonarqube-mcp-hub](https://github.com/jeronimonunes/sonarqube-mcp-hub): one shared SonarQube MCP container for every agent. It stores its token under the same convention, so `list-secrets.js`, `get-secret.js` and `set-secret.js` manage it too, but it doesn't need mcp-vault.
+- [firebird-mcp-server](https://github.com/jeronimonunes/firebird-mcp-server) and [mysql-mcp-server](https://github.com/jeronimonunes/mysql-mcp-server): MCP servers that work well behind mcp-vault.
 
 ## License
 
