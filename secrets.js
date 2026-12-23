@@ -17,5 +17,5 @@ export function deleteSecret(account) {
 export function listSecretAccounts() {
   return findCredentials(SERVICE)
     .map((credential) => credential.account)
-    .sort();
+    .sort(String.localeCompare);
 }

@@ -24,73 +24,73 @@ On Linux, a Secret Service daemon must be running. Headless servers usually don'
 
 ## Install
 
-Run this on each machine. The native binary is platform-specific, so don't copy `node_modules` between operating systems:
+Install it globally on each machine. The native keyring binary is platform-specific, so npm picks the right one for each operating system:
 
 ```
-npm install --prefix <path-to>/mcp-vault
+npm install -g @jeronimonunes/mcp-vault
 ```
+
+This puts four commands on your `PATH`: `mcp-vault`, `mcp-vault-set`, `mcp-vault-get` and `mcp-vault-list`.
 
 Secrets are per machine as well: register them again on every computer.
 
 ## Managing secrets
 
-Run these from this folder:
-
 | Action | Command |
 |---|---|
-| List (names only, never values) | `node list-secrets.js` |
-| Show a value | `node get-secret.js <account>` |
-| Create or update | `node set-secret.js <account>` |
-| Delete | `node set-secret.js <account> --delete` |
+| List (names only, never values) | `mcp-vault-list` |
+| Show a value | `mcp-vault-get <account>` |
+| Create or update | `mcp-vault-set <account>` |
+| Delete | `mcp-vault-set <account> --delete` |
 
-`get-secret.js` prints the value on stdout without a trailing newline, so it can be piped or copied to the clipboard instead of shown on screen:
-
-```
-node get-secret.js firebird/FB_PASSWORD | Set-Clipboard     # Windows (PowerShell)
-node get-secret.js firebird/FB_PASSWORD | pbcopy            # macOS
-node get-secret.js firebird/FB_PASSWORD | xclip -sel clip   # Linux
-```
-
-`set-secret.js` prompts for the value without echoing it. In scripts, the value can also come from stdin:
+`mcp-vault-get` prints the value on stdout without a trailing newline, so it can be piped or copied to the clipboard instead of shown on screen:
 
 ```
-cat token.txt | node set-secret.js my-server/API_TOKEN
+mcp-vault-get firebird/FB_PASSWORD | Set-Clipboard    # Windows (PowerShell)
+mcp-vault-get firebird/FB_PASSWORD | pbcopy           # macOS
+mcp-vault-get firebird/FB_PASSWORD | xclip -sel clip  # Linux
 ```
 
-To update a secret, run `set-secret.js` again with the same account; the value is replaced.
+`mcp-vault-set` prompts for the value without echoing it. In scripts, the value can also come from stdin:
+
+```
+cat token.txt | mcp-vault-set my-server/API_TOKEN
+```
+
+To update a secret, run `mcp-vault-set` again with the same account; the value is replaced.
 MCP servers read their secrets at startup, so start a new AI session after changing one.
 
 You can also browse the entries in the OS tools: *Credential Manager → Windows Credentials* on Windows, *Keychain Access* on macOS, *Seahorse* or KWalletManager on Linux. Look for `mcp-servers`.
 
 ## Launching an MCP server with secrets (stdio)
 
-`index.js` reads the secrets, puts each one in an environment variable of **the child process only**, and starts the real server:
+`mcp-vault` reads the secrets, puts each one in an environment variable of **the child process only**, and starts the real server:
 
 ```
-node index.js VAR=account [VAR2=account2 ...] -- command [args...]
+mcp-vault VAR=account [VAR2=account2 ...] -- command [args...]
 ```
 
 Values that aren't secrets (host, port, database name) stay in the client's `env` config as usual.
 
-When the command is `node`, the wrapper reuses its own Node executable. The wrapper doesn't use a shell, so on **Windows** `npx` and `npm` must be passed as `cmd /c npx ...`. On macOS and Linux, call `npx` directly.
+When the command is `node`, the wrapper reuses its own Node executable. The wrapper doesn't use a shell, so on **Windows** commands installed by npm (`npx`, `npm`, and `mcp-vault` itself) must be launched as `cmd /c <command> ...`. On macOS and Linux, call `npx` directly.
 
 ### Example: adding a new server
 
 1. Register its secrets:
 
    ```
-   node set-secret.js my-server/DB_USER
-   node set-secret.js my-server/DB_PASSWORD
+   mcp-vault-set my-server/DB_USER
+   mcp-vault-set my-server/DB_PASSWORD
    ```
 
-2. Register the server in each client, as shown below. Paths are absolute; escape `\` as `\\` inside JSON strings on Windows.
+2. Register the server in each client, as shown below. On Windows, use `"command": "cmd"` with `"/c", "mcp-vault"` as the first arguments.
 
 #### Claude Code
 
 Use the CLI. It writes to `~/.claude.json`, which Claude rewrites while running, so don't edit that file by hand.
 
 ```
-claude mcp add-json --scope user my-server '{"type":"stdio","command":"node","args":["/path/to/mcp-vault/index.js","DB_USER=my-server/DB_USER","DB_PASSWORD=my-server/DB_PASSWORD","--","node","/path/to/server/index.js"],"env":{"DB_HOST":"localhost"}}'
+claude mcp add-json --scope user my-server '{"type":"stdio","command":"mcp-vault","args":["DB_USER=my-server/DB_USER","DB_PASSWORD=my-server/DB_PASSWORD","--","node","/path/to/server/index.js"],"env":{"DB_HOST":"localhost"}}'
 ```
 
 Check with `claude mcp list`.
@@ -102,9 +102,8 @@ Add an entry to `mcpServers` in `~/.copilot/mcp-config.json`:
 ```json
 "my-server": {
   "type": "stdio",
-  "command": "node",
+  "command": "mcp-vault",
   "args": [
-    "/path/to/mcp-vault/index.js",
     "DB_USER=my-server/DB_USER",
     "DB_PASSWORD=my-server/DB_PASSWORD",
     "--",
@@ -119,15 +118,15 @@ Add an entry to `mcpServers` in `~/.copilot/mcp-config.json`:
 Use the CLI. It writes to `~/.codex/config.toml`:
 
 ```
-codex mcp add my-server --env DB_HOST=localhost -- node /path/to/mcp-vault/index.js DB_USER=my-server/DB_USER DB_PASSWORD=my-server/DB_PASSWORD -- node /path/to/server/index.js
+codex mcp add my-server --env DB_HOST=localhost -- mcp-vault DB_USER=my-server/DB_USER DB_PASSWORD=my-server/DB_PASSWORD -- node /path/to/server/index.js
 ```
 
 The first `--` ends Codex's own options; the second one belongs to mcp-vault. The resulting entry is:
 
 ```toml
 [mcp_servers.my-server]
-command = "node"
-args = ["/path/to/mcp-vault/index.js", "DB_USER=my-server/DB_USER", "DB_PASSWORD=my-server/DB_PASSWORD", "--", "node", "/path/to/server/index.js"]
+command = "mcp-vault"
+args = ["DB_USER=my-server/DB_USER", "DB_PASSWORD=my-server/DB_PASSWORD", "--", "node", "/path/to/server/index.js"]
 
 [mcp_servers.my-server.env]
 DB_HOST = "localhost"
@@ -140,7 +139,7 @@ Codex launches MCP servers with a reduced environment: only a few system variabl
 **PowerShell** removes the first unquoted `--` when the command is a script, and that includes the `codex.ps1` shim that npm installs. Codex then gets only one `--` and puts mcp-vault's arguments in the wrong place. Quote both separators so PowerShell passes them through unchanged:
 
 ```powershell
-codex mcp add my-server --env DB_HOST=localhost '--' node /path/to/mcp-vault/index.js DB_USER=my-server/DB_USER DB_PASSWORD=my-server/DB_PASSWORD '--' node /path/to/server/index.js
+codex mcp add my-server --env DB_HOST=localhost '--' mcp-vault DB_USER=my-server/DB_USER DB_PASSWORD=my-server/DB_PASSWORD '--' node /path/to/server/index.js
 ```
 
 You can also run the command from another shell (cmd, Git Bash), or from a script such as Node's `execFileSync`.
@@ -164,7 +163,7 @@ It does not protect against a program running as your own user: any process of y
 
 ## Related projects
 
-- [sonarqube-mcp-hub](https://github.com/jeronimonunes/sonarqube-mcp-hub): one shared SonarQube MCP container for every agent. It stores its token under the same convention, so `list-secrets.js`, `get-secret.js` and `set-secret.js` manage it too, but it doesn't need mcp-vault.
+- [sonarqube-mcp-hub](https://github.com/jeronimonunes/sonarqube-mcp-hub): one shared SonarQube MCP container for every agent. It stores its token under the same convention, so `mcp-vault-list`, `mcp-vault-get` and `mcp-vault-set` manage it too, but it doesn't need mcp-vault.
 - [firebird-mcp-server](https://github.com/jeronimonunes/firebird-mcp-server) and [mysql-mcp-server](https://github.com/jeronimonunes/mysql-mcp-server): MCP servers that work well behind mcp-vault.
 
 ## License

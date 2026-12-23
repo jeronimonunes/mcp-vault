@@ -22,7 +22,7 @@ for (const mapping of argv.slice(0, separatorIndex)) {
   const account = mapping.slice(equalsIndex + 1);
   const value = getSecret(account);
   if (value == null) {
-    console.error(`mcp-vault: secret "${account}" not found. Store it with: node set-secret.js ${account}`);
+    console.error(`mcp-vault: secret "${account}" not found. Store it with: mcp-vault-set ${account}`);
     process.exit(1);
   }
   childEnv[variableName] = value;

@@ -4,7 +4,7 @@ import { setSecret, deleteSecret, SERVICE } from "./secrets.js";
 
 const [account, flag] = process.argv.slice(2);
 if (!account) {
-  console.error("usage: node set-secret.js <account> [--delete]");
+  console.error("usage: mcp-vault-set <account> [--delete]");
   process.exit(2);
 }
 

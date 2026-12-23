@@ -4,7 +4,7 @@ import { getSecret, SERVICE } from "./secrets.js";
 
 const [account] = process.argv.slice(2);
 if (!account) {
-  console.error("usage: node get-secret.js <account>");
+  console.error("usage: mcp-vault-get <account>");
   process.exit(2);
 }
 

@@ -1,15 +1,42 @@
 {
-  "name": "mcp-vault",
+  "name": "@jeronimonunes/mcp-vault",
   "version": "1.0.0",
-  "private": true,
   "description": "Launches MCP servers with secrets from the OS secret store (Windows Credential Manager, macOS Keychain, Linux Secret Service), injected only into the child process environment.",
   "type": "module",
   "main": "index.js",
+  "bin": {
+    "mcp-vault": "index.js",
+    "mcp-vault-set": "set-secret.js",
+    "mcp-vault-get": "get-secret.js",
+    "mcp-vault-list": "list-secrets.js"
+  },
+  "files": [
+    "index.js",
+    "secrets.js",
+    "set-secret.js",
+    "get-secret.js",
+    "list-secrets.js"
+  ],
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "@napi-rs/keyring": "^2.1.3"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "secrets",
+    "keychain",
+    "credential-manager"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jeronimonunes/mcp-vault.git"
+  },
+  "homepage": "https://github.com/jeronimonunes/mcp-vault#readme",
+  "publishConfig": {
+    "access": "public"
+  }
 }

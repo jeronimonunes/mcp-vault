@@ -15,6 +15,10 @@ node index.js VAR=account ... -- command args # launch a server with secrets
 node list-secrets.js | get-secret.js <account> | set-secret.js <account> [--delete]
 ```
 
+Published to npm as `@jeronimonunes/mcp-vault`. The `bin` entries expose `index.js`, `set-secret.js`, `get-secret.js`
+and `list-secrets.js` as `mcp-vault`, `mcp-vault-set`, `mcp-vault-get` and `mcp-vault-list`; a new script must be
+added to both `bin` and `files` in package.json. Check the package contents with `npm pack --dry-run`.
+
 ## Architecture
 
 - `secrets.js` is the only module that talks to `@napi-rs/keyring`. Every entry uses service `mcp-servers` and
