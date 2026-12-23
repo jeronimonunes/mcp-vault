@@ -32,6 +32,8 @@ npm install -g @jeronimonunes/mcp-vault
 
 This puts four commands on your `PATH`: `mcp-vault`, `mcp-vault-set`, `mcp-vault-get` and `mcp-vault-list`.
 
+To run it from a clone without installing, so it survives Node reinstalls, see [With git clone instead of install](#with-git-clone-instead-of-install).
+
 Secrets are per machine as well: register them again on every computer.
 
 ## Managing secrets
@@ -143,6 +145,132 @@ codex mcp add my-server --env DB_HOST=localhost '--' mcp-vault DB_USER=my-server
 ```
 
 You can also run the command from another shell (cmd, Git Bash), or from a script such as Node's `execFileSync`.
+
+## With git clone instead of install
+
+Instead of `npm install -g`, you can run mcp-vault straight from a clone of this repository.
+The benefit: it keeps working across Node reinstalls and upgrades. With a version manager (nvm, fnm, volta), each Node version has its own global packages, so a global install disappears when you switch versions; a clone stays in its folder and works with whichever `node` is current.
+
+### Install
+
+Run this on each machine. The native binary is platform-specific, so don't copy `node_modules` between operating systems:
+
+```
+git clone https://github.com/jeronimonunes/mcp-vault.git
+cd mcp-vault
+npm install
+```
+
+To update, run `git pull` and `npm install` again in that folder.
+
+Secrets are per machine as well: register them again on every computer.
+
+### Managing secrets
+
+Run these from the mcp-vault folder, or pass the full path to each script:
+
+| Action | Command |
+|---|---|
+| List (names only, never values) | `node list-secrets.js` |
+| Show a value | `node get-secret.js <account>` |
+| Create or update | `node set-secret.js <account>` |
+| Delete | `node set-secret.js <account> --delete` |
+
+`get-secret.js` prints the value on stdout without a trailing newline, so it can be piped or copied to the clipboard instead of shown on screen:
+
+```
+node get-secret.js firebird/FB_PASSWORD | Set-Clipboard    # Windows (PowerShell)
+node get-secret.js firebird/FB_PASSWORD | pbcopy           # macOS
+node get-secret.js firebird/FB_PASSWORD | xclip -sel clip  # Linux
+```
+
+`set-secret.js` prompts for the value without echoing it. In scripts, the value can also come from stdin:
+
+```
+cat token.txt | node set-secret.js my-server/API_TOKEN
+```
+
+To update a secret, run `set-secret.js` again with the same account; the value is replaced.
+MCP servers read their secrets at startup, so start a new AI session after changing one.
+
+### Launching an MCP server with secrets (stdio)
+
+`index.js` reads the secrets, puts each one in an environment variable of **the child process only**, and starts the real server:
+
+```
+node /path/to/mcp-vault/index.js VAR=account [VAR2=account2 ...] -- command [args...]
+```
+
+Values that aren't secrets (host, port, database name) stay in the client's `env` config as usual.
+
+When the command is `node`, the wrapper reuses its own Node executable. The wrapper doesn't use a shell, so on **Windows** `npx` and `npm` must be passed as `cmd /c npx ...`. On macOS and Linux, call `npx` directly. mcp-vault itself is launched with `node`, so it needs no `cmd /c` on any platform.
+
+### Example: adding a new server
+
+1. Register its secrets, from the mcp-vault folder:
+
+   ```
+   node set-secret.js my-server/DB_USER
+   node set-secret.js my-server/DB_PASSWORD
+   ```
+
+2. Register the server in each client, as shown below. Paths are absolute; escape `\` as `\\` inside JSON strings on Windows.
+
+#### Claude Code
+
+Use the CLI. It writes to `~/.claude.json`, which Claude rewrites while running, so don't edit that file by hand.
+
+```
+claude mcp add-json --scope user my-server '{"type":"stdio","command":"node","args":["/path/to/mcp-vault/index.js","DB_USER=my-server/DB_USER","DB_PASSWORD=my-server/DB_PASSWORD","--","node","/path/to/server/index.js"],"env":{"DB_HOST":"localhost"}}'
+```
+
+Check with `claude mcp list`.
+
+#### GitHub Copilot
+
+Add an entry to `mcpServers` in `~/.copilot/mcp-config.json`:
+
+```json
+"my-server": {
+  "type": "stdio",
+  "command": "node",
+  "args": [
+    "/path/to/mcp-vault/index.js",
+    "DB_USER=my-server/DB_USER",
+    "DB_PASSWORD=my-server/DB_PASSWORD",
+    "--",
+    "node", "/path/to/server/index.js"
+  ],
+  "env": { "DB_HOST": "localhost" }
+}
+```
+
+#### OpenAI Codex
+
+Use the CLI. It writes to `~/.codex/config.toml`:
+
+```
+codex mcp add my-server --env DB_HOST=localhost -- node /path/to/mcp-vault/index.js DB_USER=my-server/DB_USER DB_PASSWORD=my-server/DB_PASSWORD -- node /path/to/server/index.js
+```
+
+The first `--` ends Codex's own options; the second one belongs to mcp-vault. The resulting entry is:
+
+```toml
+[mcp_servers.my-server]
+command = "node"
+args = ["/path/to/mcp-vault/index.js", "DB_USER=my-server/DB_USER", "DB_PASSWORD=my-server/DB_PASSWORD", "--", "node", "/path/to/server/index.js"]
+
+[mcp_servers.my-server.env]
+DB_HOST = "localhost"
+```
+
+Check with `codex mcp list`.
+
+On **PowerShell**, quote both `--` separators, as explained for the global install above:
+
+```powershell
+codex mcp add my-server --env DB_HOST=localhost '--' node /path/to/mcp-vault/index.js DB_USER=my-server/DB_USER DB_PASSWORD=my-server/DB_PASSWORD '--' node /path/to/server/index.js
+```
 
 ## Remote (HTTP) MCP servers
 
